@@ -28,6 +28,7 @@
   --bg:#111813; --surface:#19221c; --ink:#e7eee8; --muted:#9db0a2; --line:#2a362e;
   --accent:#58c08a; --accent-ink:#0b1a11; --accent-soft:#1d3427; --chip:#222d26; --warn:#e3a54b; color-scheme:dark}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
   padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(40px + env(safe-area-inset-bottom,0px));margin:0}
 .wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -59,6 +60,7 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
 .go{background:var(--accent);color:var(--accent-ink)}
 .see{background:var(--chip);color:var(--ink)}
 .more{align-self:center}
+.getapp{align-self:stretch}
 .empty{text-align:center;color:var(--muted);padding:24px 8px}
 .foot{font-size:.8rem;color:var(--muted)}
 .foot a{color:inherit}
@@ -88,6 +90,8 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
     <div class="status" id="status" role="status">Cargando tiendas…</div>
   </section>
 
+  <a class="btn btn-sec getapp" id="getApp" href="mercomuna.apk" hidden>📲 Descargar app para Android</a>
+
   <ul class="list" id="list"></ul>
   <button class="btn btn-sec more" id="more" type="button" hidden>Ver más tiendas</button>
 
@@ -109,7 +113,8 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
 
   async function load(){
     try{
-      D = window.__MERCOMUNA__ || await (await fetch("stores.json")).json();
+      D = window.__MERCOMUNA__ || await new Promise((ok,bad)=>{ const x=new XMLHttpRequest(); x.open("GET","stores.json"); x.responseType="json";
+        x.onload=()=>(x.status===200||x.status===0)&&x.response?ok(x.response):bad(new Error("stores")); x.onerror=bad; x.send() });
     }catch(e){ status("No se pudo cargar la lista de tiendas. Recarga la página.", true); return }
     $("nTotal").textContent = D.s.length.toLocaleString("es-MX");
     $("asOf").textContent = D.asOf;
@@ -190,6 +195,7 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:10p
   $("giro").addEventListener("change",()=>{shown=30;rank()});
   let t; $("name").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{shown=30;rank()},250)});
   $("more").addEventListener("click",()=>{shown+=30;render()});
+  if(/Android/i.test(navigator.userAgent) && !/MercomunaApp/.test(navigator.userAgent) && /^https?:$/.test(location.protocol)) $("getApp").hidden=false;
   load();
 })();
 </script>

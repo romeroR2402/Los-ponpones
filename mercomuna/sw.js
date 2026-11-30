@@ -1,6 +1,6 @@
 // Tiendas Mercomuna: guarda la app y la lista de tiendas en el celular para abrir rápido y aunque falle la conexión.
 // Solo atiende los archivos de esta carpeta; las otras apps del sitio pasan directo.
-var C = "mercomuna-v1", BASE = new URL("./", self.location).href;
+var C = "mercomuna-v2", BASE = new URL("./", self.location).href;
 var FILES = ["./", "index.html", "stores.json", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-180.png"];
 

@@ -1,0 +1,22 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.appsromero.mercomuna"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.appsromero.mercomuna"
+        minSdk 24
+        targetSdk 34
+        // El número de versión lo pone GitHub en cada compilación, para que el celular acepte la actualización.
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName "1." + (System.getenv("VERSION_CODE") ?: "0")
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

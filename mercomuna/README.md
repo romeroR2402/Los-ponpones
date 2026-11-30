@@ -4,6 +4,12 @@ App para encontrar los comercios que aceptan vales **Mercomuna** más cercanos a
 
 **Link:** https://ponpones.appsromero.com/mercomuna/
 
+## App para Android
+- Descarga: https://ponpones.appsromero.com/mercomuna/mercomuna.apk (también en GitHub → Releases → `mercomuna-app`).
+- La compila GitHub Actions (`.github/workflows/mercomuna-apk.yml`) cada vez que cambia algo en `mercomuna/`. El proyecto está en `mercomuna/android/`.
+- La app abre este mismo buscador desde el sitio (siempre la lista más nueva); sin internet abre la copia que trae dentro.
+- En iPhone no se instalan APK: abre el link en Safari → Compartir → **Agregar a inicio**.
+
 ## Cómo se usa
 1. Toca **📍 Usar mi ubicación** (el celular pide permiso) o escribe tu **código postal** o **colonia**.
 2. Salen las tiendas ordenadas de la más cercana a la más lejana. Puedes filtrar por tipo (abarrotes, pollería, farmacia…) o buscar por nombre.
