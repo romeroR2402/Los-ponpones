@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tiendas Mercomuna cerca</title>
+<meta name="description" content="Encuentra los comercios de Mercomuna más cercanos y cómo llegar.">
+<meta name="theme-color" content="#1f6b45">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mercomuna">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column built for a phone — location bar on top, nearest stores as a list below */
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --ink:#18231c; --muted:#5d6b61; --line:#dde3dc;
+  --accent:#1f6b45; --accent-ink:#ffffff; --accent-soft:#e1efe6; --chip:#eef1ec; --warn:#9a5b00;
+  --display:"Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111813; --surface:#19221c; --ink:#e7eee8; --muted:#9db0a2; --line:#2a362e;
+  --accent:#58c08a; --accent-ink:#0b1a11; --accent-soft:#1d3427; --chip:#222d26; --warn:#e3a54b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111813; --surface:#19221c; --ink:#e7eee8; --muted:#9db0a2; --line:#2a362e;
+  --accent:#58c08a; --accent-ink:#0b1a11; --accent-soft:#1d3427; --chip:#222d26; --warn:#e3a54b; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:calc(20px + env(safe-area-inset-top,0px)) calc(40px + env(safe-area-inset-bottom,0px));margin:0}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,6vw,2.3rem);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.lede{margin:6px 0 0;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+button,input,select{font:inherit;color:inherit}
+.btn{border:0;border-radius:10px;padding:12px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn-main{background:var(--accent);color:var(--accent-ink);width:100%;font-size:1rem}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.85rem}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.field{display:flex;gap:8px}
+.field input{flex:1;min-width:0}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.btn-sec{background:var(--accent-soft);color:var(--ink)}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.status{font-size:.9rem;color:var(--muted);min-height:1.3em}
+.status.warn{color:var(--warn)}
+.here{font-weight:600;color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.card h2{font-family:var(--display);font-weight:600;font-size:1.08rem;margin:0;line-height:1.2;min-width:0;overflow-wrap:anywhere}
+.dist{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent);white-space:nowrap;text-align:right}
+.addr{grid-column:1/-1;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.giro{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 9px;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-top:4px;justify-self:start}
+.actions{grid-column:1/-1;display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.actions .btn{flex:1;padding:10px 12px;font-size:.92rem;min-width:130px}
+.go{background:var(--accent);color:var(--accent-ink)}
+.see{background:var(--chip);color:var(--ink)}
+.more{align-self:center}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+.foot{font-size:.8rem;color:var(--muted)}
+.foot a{color:inherit}
+.count{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .25s ease both}@keyframes in{from{transform:translateY(4px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tiendas Mercomuna cerca de ti</h1>
+    <p class="lede">Encuentra los comercios donde puedes cambiar tus vales y cómo llegar a ellos.</p>
+  </header>
+
+  <section class="panel" aria-label="Tu ubicación">
+    <button class="btn btn-main" id="gps" type="button">📍 Usar mi ubicación</button>
+    <div class="or">o escribe dónde estás</div>
+    <form class="field" id="placeForm" autocomplete="off">
+      <input id="place" list="colonias" placeholder="Código postal o colonia (ej. 09000 o Santa Cruz Meyehualco)" aria-label="Código postal o colonia">
+      <button class="btn btn-sec" type="submit">Buscar</button>
+    </form>
+    <datalist id="colonias"></datalist>
+    <div class="filters">
+      <select id="giro" aria-label="Tipo de tienda"><option value="">Todos los giros</option></select>
+      <input id="name" placeholder="Buscar: nombre o tipo (ej. pollería)" aria-label="Buscar por nombre o tipo de tienda">
+    </div>
+    <div class="status" id="status" role="status">Cargando tiendas…</div>
+  </section>
+
+  <ul class="list" id="list"></ul>
+  <button class="btn btn-sec more" id="more" type="button" hidden>Ver más tiendas</button>
+
+  <p class="foot">Datos tomados del directorio público <a href="https://comercios-mercomuna.cdmx.gob.mx/" target="_blank" rel="noopener">comercios-mercomuna.cdmx.gob.mx</a> (<span id="nTotal" class="count">—</span> comercios, consultado el <span id="asOf">—</span>). La distancia es aproximada: se calcula por la zona del código postal de cada tienda. “Cómo llegar” abre Google Maps con la dirección exacta. Esta app no es oficial del Gobierno de la CDMX.</p>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  let D = null, here = null, hereLabel = "", shown = 30, ranked = [];
+  const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+  function status(msg, warn){ const s=$("status"); s.textContent=""; s.className="status"+(warn?" warn":""); if(typeof msg==="string"){s.textContent=msg}else{s.append(...msg)} }
+  function norm(s){ return (s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase().replace(/\s+/g," ").trim() }
+  function km(a,b,c,d){ const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r; const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2; return 2*R*Math.asin(Math.sqrt(h)) }
+  function fmt(k){ return k<0.4 ? "en tu zona" : k<1 ? "≈ "+Math.round(k*10)*100+" m" : "≈ "+k.toFixed(k<10?1:0)+" km" }
+  function cleanAddr(a){ return a.replace(/\s+EXT\.\s*/," ").replace(/\s+INT\.\s*/," int. ").replace(/C\.P\.\s*/,"C.P. ").replace(/\s+/g," ").trim() }
+  function title(s){ return s.toLowerCase().replace(/(^|[\s(.\-/])([a-záéíóúñü])/g,(m,p,c)=>p+c.toUpperCase()) }
+
+  async function load(){
+    try{
+      D = window.__MERCOMUNA__ || await (await fetch("stores.json")).json();
+    }catch(e){ status("No se pudo cargar la lista de tiendas. Recarga la página.", true); return }
+    $("nTotal").textContent = D.s.length.toLocaleString("es-MX");
+    $("asOf").textContent = D.asOf;
+    const gsel = $("giro"); const cnt=new Array(D.g.length).fill(0); D.s.forEach(r=>cnt[r[4]]++);
+    D.g.map((g,i)=>[g,i]).filter(([g,i])=>cnt[i]>=25).sort((a,b)=>a[0].localeCompare(b[0],"es")).forEach(([g,i])=>{ const o=document.createElement("option"); o.value=i; o.textContent=title(g); gsel.append(o) });
+    const cols = new Map(); D.s.forEach(r=>{ const k=r[2]+" · "+D.a[r[3]]; if(!cols.has(k)) cols.set(k,1) });
+    const dl=$("colonias"); [...cols.keys()].sort().forEach(k=>{ const o=document.createElement("option"); o.value=title(k); dl.append(o) });
+    const saved = store.get("mc_here");
+    if(saved){ try{ const p=JSON.parse(saved); setHere(p.lat,p.lng,p.label) ; return }catch(e){} }
+    status("Toca “Usar mi ubicación” o escribe tu código postal o colonia.");
+  }
+
+  function setHere(lat,lng,label){
+    here={lat,lng}; hereLabel=label; store.set("mc_here", JSON.stringify({lat,lng,label}));
+    shown=30; rank();
+  }
+
+  function rank(){
+    if(!D||!here) return;
+    const g=$("giro").value, n=norm($("name").value);
+    ranked=[];
+    for(const r of D.s){
+      if(r[5]==null) continue;
+      if(g!=="" && r[4]!==+g) continue;
+      if(n && !norm(r[0]).includes(n) && !D.g[r[4]].includes(n)) continue;
+      ranked.push([km(here.lat,here.lng,r[5],r[6]), r]);
+    }
+    ranked.sort((a,b)=>a[0]-b[0]);
+    const b=document.createElement("span"); b.className="here"; b.textContent=hereLabel;
+    status(["Tiendas más cercanas a ", b, ` · ${ranked.length.toLocaleString("es-MX")} resultados`]);
+    render();
+  }
+
+  function render(){
+    const ul=$("list"); ul.textContent="";
+    if(!ranked.length){ const li=document.createElement("li"); li.className="empty"; li.textContent="No hay tiendas con esos filtros. Prueba con otro tipo de tienda o nombre."; ul.append(li); $("more").hidden=true; return }
+    for(const [k,r] of ranked.slice(0,shown)){
+      const alc=D.a[r[3]], addr=cleanAddr(r[1]);
+      const q=encodeURIComponent(`${r[0]}, ${addr}, ${r[2]}, ${alc}, Ciudad de México`);
+      const qa=encodeURIComponent(`${addr}, ${r[2]}, ${alc}, Ciudad de México`);
+      const li=document.createElement("li"); li.className="card";
+      const h=document.createElement("h2"); h.textContent=title(r[0]);
+      const d=document.createElement("div"); d.className="dist"; d.textContent=fmt(k);
+      const a=document.createElement("div"); a.className="addr"; a.textContent=`${title(addr)} · ${title(r[2])}, ${title(alc)}`;
+      const gi=document.createElement("span"); gi.className="giro"; gi.textContent=D.g[r[4]];
+      const act=document.createElement("div"); act.className="actions";
+      const go=document.createElement("a"); go.className="btn go"; go.target="_blank"; go.rel="noopener";
+      go.href=`https://www.google.com/maps/dir/?api=1&destination=${qa}&travelmode=walking`; go.textContent="Cómo llegar";
+      const see=document.createElement("a"); see.className="btn see"; see.target="_blank"; see.rel="noopener";
+      see.href=`https://www.google.com/maps/search/?api=1&query=${q}`; see.textContent="Ver en el mapa";
+      act.append(go,see); li.append(h,d,a,gi,act); ul.append(li);
+    }
+    $("more").hidden = shown>=ranked.length;
+  }
+
+  $("gps").addEventListener("click",()=>{
+    if(!navigator.geolocation){ status("Este navegador no comparte tu ubicación. Escribe tu código postal o colonia.", true); return }
+    status("Buscando tu ubicación…");
+    navigator.geolocation.getCurrentPosition(
+      p=>setHere(p.coords.latitude,p.coords.longitude,"tu ubicación actual"),
+      ()=>status("No se pudo obtener tu ubicación aquí. Escribe tu código postal o colonia arriba.", true),
+      {enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  });
+
+  $("placeForm").addEventListener("submit",e=>{
+    e.preventDefault(); if(!D) return;
+    const v=$("place").value.trim(); if(!v) return;
+    const cp=v.match(/\b(\d{5})\b/);
+    if(cp){ const c=D.c[cp[1]]; if(c){ setHere(c[0],c[1],"C.P. "+cp[1]); return } status("No encontré ese código postal en la Ciudad de México. Prueba con tu colonia.", true); return }
+    const [colPart, alcPart] = v.split("·").map(norm);
+    let sLat=0,sLng=0,n=0;
+    for(const r of D.s){ if(r[5]==null) continue; if(norm(r[2])===colPart && (!alcPart || norm(D.a[r[3]])===alcPart)){ sLat+=r[5]; sLng+=r[6]; n++ } }
+    if(!n){ for(const r of D.s){ if(r[5]==null) continue; if(norm(r[2]).includes(colPart)){ sLat+=r[5]; sLng+=r[6]; n++ } } }
+    if(n){ setHere(sLat/n,sLng/n,"col. "+title(colPart)); return }
+    status("No encontré esa colonia. Elige una de la lista o escribe tu código postal.", true);
+  });
+
+  $("giro").addEventListener("change",()=>{shown=30;rank()});
+  let t; $("name").addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>{shown=30;rank()},250)});
+  $("more").addEventListener("click",()=>{shown+=30;render()});
+  load();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}) }) }
+</script>
+</body>
+</html>
