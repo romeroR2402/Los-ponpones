@@ -42,7 +42,7 @@ begin
 
   insert into mos_negocios(nombre, giro, capacidades, modulos, estado, municipio, creado_por, es_demo)
   values ('Abarrotes La Esperanza', 'abarrotes', '{"caducidad":true,"reclamoProveedor":true,"granel":true,"fiado":true,"diasAviso":7}',
-          array['inicio','vender','productos','entradas','alertas','ventas','proveedores','lector','ajustes'], 'Ciudad de México', 'Coyoacán', uid, true)
+          array['inicio','vender','productos','entradas','alertas','ventas','caja','proveedores','lector','ajustes'], 'Ciudad de México', 'Coyoacán', uid, true)
   returning id into neg;
   insert into mos_miembros(negocio_id, user_id, rol, nombre) values (neg, uid, 'dueno', 'Lupe');
 
@@ -174,6 +174,29 @@ begin
   insert into mos_compras(negocio_id, proveedor_id, items, total, origen, user_id, creado)
   select neg, pr.id, jsonb_build_array(jsonb_build_object('nota','Pedido semanal')), round((800 + random() * 2500)::numeric, 2), case when random() < 0.5 then 'xml' else 'escaner' end, uid, now() - (g || ' days')::interval
   from demo_prov pr cross join generate_series(2, 26, 8) g;
+  -- Caja: cortes de los últimos 6 días (casi siempre cuadran) y la de hoy abierta con fondo y gastos.
+  declare kc uuid; ab timestamptz; ce timestamptz; r jsonb; dif numeric;
+  begin
+    for d in reverse 6..1 loop
+      ab := ((hoy - d) + time '07:45') at time zone tz; ce := ((hoy - d) + time '21:45') at time zone tz;
+      insert into mos_cajas(negocio_id, fondo, abierta, abierta_por) values (neg, 500, ab, uid) returning id into kc;
+      insert into mos_caja_movs(caja_id, negocio_id, tipo, monto, concepto, user_id, creado) values
+        (kc, neg, 'gasto', 40, 'Garrafón de agua', uid, ab + interval '2 hours'),
+        (kc, neg, 'gasto', (array[85, 120, 60])[1 + d % 3], (array['Bolsas','Limpieza','Hielo'])[1 + d % 3], uid, ab + interval '6 hours');
+      if d % 3 = 0 then insert into mos_caja_movs(caja_id, negocio_id, tipo, monto, concepto, user_id, creado) values (kc, neg, 'retiro', 1000, 'Depósito al banco', uid, ab + interval '9 hours'); end if;
+      update mos_cajas set cerrada = ce, cerrada_por = uid where id = kc;
+      r := mos_caja_calc(kc);
+      dif := case d when 4 then -20 when 2 then 10 else 0 end;
+      update mos_cajas set contado = (r->>'esperado')::numeric + dif, esperado = (r->>'esperado')::numeric, diferencia = dif,
+        resumen = r || jsonb_build_object('contado', (r->>'esperado')::numeric + dif, 'diferencia', dif),
+        nota = case d when 4 then 'Faltaron $20 de un cambio' else '' end where id = kc;
+    end loop;
+    ab := least(now() - interval '2 hours', (hoy + time '07:45') at time zone tz);
+    insert into mos_cajas(negocio_id, fondo, abierta, abierta_por) values (neg, 500, ab, uid) returning id into kc;
+    insert into mos_caja_movs(caja_id, negocio_id, tipo, monto, concepto, user_id, creado) values
+      (kc, neg, 'gasto', 40, 'Garrafón de agua', uid, ab + interval '30 minutes'),
+      (kc, neg, 'gasto', 85, 'Bolsas', uid, ab + interval '1 hour');
+  end;
   return neg;
 end $$;
 revoke execute on function mos_demo_reiniciar() from anon, public;

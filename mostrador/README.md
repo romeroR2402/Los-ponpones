@@ -102,3 +102,8 @@ Resultados y bugs: `docs/qa/`.
 ## Equipo de Skills (Claude)
 `.claude/skills/`: **ux-ui-designer**, **react-developer** (aquí: frontend), **qa-tester** e **investigar-sistemas-tienda**.
 Flujo obligatorio en `docs/FLUJO-DE-TRABAJO.md`; propuesta y arquitectura en `docs/propuesta-arquitectura.md`.
+
+## Caja y corte
+Abrir la caja con el fondo (dinero con que se empieza), anotar gastos, retiros y entradas de dinero, y hacer el corte contando el efectivo (total o billete por billete). La app calcula cuánto debe haber (fondo + ventas en efectivo + entradas − gastos − retiros) y marca si cuadró, sobró o faltó. Cada corte queda en el historial y se manda por WhatsApp. SQL: `supabase/caja.sql`. Prueba: `qa/caja.js`.
+
+En **Entradas**, escanear otra vez el mismo producto sube la cantidad del mismo renglón; «Otra fecha de caducidad» separa un renglón si parte del producto trae otra fecha. Prueba: `qa/entrada-repetida.js`.

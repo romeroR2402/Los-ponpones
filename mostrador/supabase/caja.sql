@@ -102,6 +102,7 @@ end $$;
 -- Gasto (se pagó algo con dinero de la caja), retiro (el dueño se llevó dinero) o ingreso (se metió cambio).
 create or replace function mos_caja_mov(c uuid, tipo text, monto numeric, concepto text default '') returns mos_caja_movs
 language plpgsql security definer set search_path = public as $$
+#variable_conflict use_variable
 declare k mos_cajas; m mos_caja_movs;
 begin
   select * into k from mos_cajas where id = c for update;
@@ -130,6 +131,7 @@ end $$;
 -- Corte: se cuenta el efectivo y se cierra la caja.
 create or replace function mos_caja_cerrar(c uuid, contado numeric, nota text default '', conteo jsonb default null) returns mos_cajas
 language plpgsql security definer set search_path = public as $$
+#variable_conflict use_variable
 declare k mos_cajas; r jsonb;
 begin
   select * into k from mos_cajas where id = c for update;
