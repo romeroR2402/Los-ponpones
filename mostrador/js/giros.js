@@ -90,6 +90,7 @@
     { id: "entradas", ic: "truck", t: "Entrada de mercancía", corto: "Entradas", icono: "🚚", roles: ["dueno", "encargado"] },
     { id: "alertas", ic: "bell", t: "Alertas", icono: "🔔", movil: true },
     { id: "ventas", ic: "trending-up", t: "Ventas", icono: "📈" },
+    { id: "caja", ic: "wallet", t: "Caja y corte", corto: "Caja", icono: "💵" },
     { id: "proveedores", ic: "handshake", t: "Proveedores", icono: "🤝", roles: ["dueno", "encargado"] },
     { id: "lector", ic: "scan-barcode", t: "Lector de códigos", icono: "🏷️" },
     { id: "plan", ic: "credit-card", t: "Mi plan", icono: "💳", roles: ["dueno"], sinDemo: true },

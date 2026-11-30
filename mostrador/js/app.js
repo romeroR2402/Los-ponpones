@@ -434,10 +434,18 @@
         : '<a class="kpi" href="#/productos"><span class="muted small">Productos</span><b>' + M.productos.length + '</b><span class="muted xs">en tu catálogo</span></a>') + "</div>" +
       (M.cola().length ? '<div class="note warn mt">' + ic("triangle-alert", 18) + ' Tienes ' + M.cola().length + " ventas guardadas en este celular. Se suben solas cuando vuelva el internet.</div>" : "") +
       (!M.productos.length ? '<div class="card mt"><h2>Empieza por tus productos</h2><p class="body">Escanea el código de barras y nosotros buscamos el nombre. Si no aparece, lo escribes una sola vez.</p><div class="acts"><button class="btn" id="i-esc">' + ic("scan-barcode", 18) + ' Escanear productos</button><a class="btn ghost" href="#/productos">Agregar a mano</a></div></div>' : "") +
+      (M.modulosActivos().some(function (m) { return m.id === "caja" }) ? '<div id="i-caja"></div>' : "") +
       '<div class="sec"><h2>Atención</h2><a href="#/alertas" class="small">Ver todo →</a></div><div id="i-al"></div>' +
       '<div class="sec"><h2>Últimas ventas</h2><a href="#/ventas" class="small">Ver todas →</a></div><div id="i-ven"><div class="spin"></div></div>' +
       (puedeInventario() ? '<div class="sec"><h2>Accesos rápidos</h2></div><div class="row wrap"><a class="btn alt" href="#/entradas">' + ic("truck", 18) + ' Dar entrada a mercancía</a><button class="btn alt" id="i-nuevo">＋ Nuevo producto</button></div>' : "");
     M.pintarInstalar();
+    if ($("#i-caja", v)) cajaAbierta().then(function (k) {
+      var el = $("#i-caja", v); if (!el) return;
+      if (!k) { el.innerHTML = '<a class="note warn mt cj-ini" href="#/caja">' + ic("wallet", 18) + ' <span class="grow"><b>La caja está cerrada.</b> Ábrela con el dinero con que empiezas el día.</span>' + ic("chevron-right", 18) + "</a>"; return }
+      cajaResumen(k.id).then(function (r) {
+        if ($("#i-caja", v)) el.innerHTML = '<a class="note info mt cj-ini" href="#/caja">' + ic("wallet", 18) + ' <span class="grow"><b>Caja abierta.</b> Debe haber ' + money(r.esperado) + (Number(r.gastos) ? " · gastos " + money(r.gastos) : "") + "</span>" + ic("chevron-right", 18) + "</a>";
+      });
+    }).catch(function () {});
     if ($("#i-esc", v)) $("#i-esc", v).onclick = escanearAlta;
     if ($("#i-nuevo", v)) $("#i-nuevo", v).onclick = function () { formProducto() };
     pintarListaAlertas($("#i-al", v), a, 5);
@@ -1031,12 +1039,16 @@
     return M.sb.from("mos_proveedores").select("*").eq("negocio_id", M.negocio.id).order("nombre").then(function (r) { proveedores = r.data || []; return proveedores });
   }
   function nuevaEntrada() { entrada = entrada || { proveedor_id: "", lineas: [], origen: "manual", uuid_cfdi: "", pendientes: [] } }
+  // Si el producto ya está en la lista, sólo sube la cantidad (aunque maneje caducidad: se suma al último renglón;
+  // para otra fecha distinta está el botón «Otra fecha»). Devuelve la cantidad que queda en ese renglón.
   function agregarLinea(p, cant, costo) {
     nuevaEntrada();
-    var l = entrada.lineas.filter(function (x) { return x.id === p.id && !x.caducidad })[0];
-    if (l && !p.maneja_caducidad) l.cantidad = M.r3(l.cantidad + (cant || 1));
-    else entrada.lineas.push({ id: p.id, cantidad: cant || 1, costo: costo != null ? costo : Number(p.costo || 0), caducidad: "", cambio: false });
+    var ls = entrada.lineas.filter(function (x) { return x.id === p.id }), l = ls[ls.length - 1];
+    if (l) { l.cantidad = M.r3(l.cantidad + (cant || 1)); if (costo != null && !l.costo) l.costo = costo; entrada.ultimo = entrada.lineas.indexOf(l); return l.cantidad }
+    entrada.lineas.push({ id: p.id, cantidad: cant || 1, costo: costo != null ? costo : Number(p.costo || 0), caducidad: "", cambio: false });
+    entrada.ultimo = entrada.lineas.length - 1; return cant || 1;
   }
+  function avisoLinea(p, n) { M.toast("+1 " + p.nombre + (n > 1 ? " · llevas " + M.cant(n, p.unidad) : "")) }
   VISTAS.entradas = function (v) {
     nuevaEntrada();
     cargando(v);
@@ -1073,11 +1085,12 @@
     var cad = M.tiene("caducidad"), rec = M.tiene("reclamoProveedor");
     el.innerHTML = '<div class="list">' + e.lineas.map(function (l, i) {
       var p = M.porId(l.id); if (!p) return "";
-      return '<div class="li" style="flex-wrap:wrap;align-items:flex-end" data-i="' + i + '"><div class="t" style="flex-basis:100%"><div class="row between"><b>' + esc(p.nombre) + '</b><button class="ibtn" data-quitar="' + i + '" aria-label="Quitar">✕</button></div><small>Tienes ' + M.cant(p.existencia, p.unidad) + "</small></div>" +
+      return '<div class="li' + (i === e.ultimo ? " recien" : "") + '" style="flex-wrap:wrap;align-items:flex-end" data-i="' + i + '"><div class="t" style="flex-basis:100%"><div class="row between"><b>' + esc(p.nombre) + '</b><button class="ibtn" data-quitar="' + i + '" aria-label="Quitar">✕</button></div><small>Tienes ' + M.cant(p.existencia, p.unidad) + "</small></div>" +
         '<label class="f grow" style="margin:0"><span>Cantidad (' + M.unidad(p.unidad).c + ')</span><input class="inp" inputmode="decimal" data-k="cantidad" value="' + l.cantidad + '"></label>' +
         '<label class="f grow" style="margin:0"><span>Costo c/u</span><input class="inp" inputmode="decimal" data-k="costo" value="' + (l.costo || "") + '" placeholder="$0.00"></label>' +
         (cad && p.maneja_caducidad ? '<label class="f" style="margin:0;flex:1 1 100%"><span>Fecha de caducidad</span><input class="inp" type="date" data-k="caducidad" value="' + esc(l.caducidad) + '"></label>' +
-          (rec ? '<label class="check" style="flex-basis:100%;padding:4px 0 0"><input type="checkbox" data-k="cambio"' + (l.cambio ? " checked" : "") + '><span class="small">El proveedor me lo cambia si se vence</span></label>' : "") : "") + "</div>";
+          (rec ? '<label class="check" style="flex-basis:100%;padding:4px 0 0"><input type="checkbox" data-k="cambio"' + (l.cambio ? " checked" : "") + '><span class="small">El proveedor me lo cambia si se vence</span></label>' : "") +
+          '<button type="button" class="btn ghost sm" style="flex-basis:100%" data-otra="' + i + '">＋ Parte de estos trae otra fecha de caducidad</button>' : "") + "</div>";
     }).join("") + "</div>";
     el.oninput = el.onchange = function (ev) {
       var k = ev.target.dataset.k; if (!k) return; var i = +ev.target.closest("[data-i]").dataset.i, l = e.lineas[i];
@@ -1086,12 +1099,21 @@
         var tot = e.lineas.reduce(function (s, x) { return s + x.cantidad * x.costo }, 0), b = $(".card .total b"); if (b) b.textContent = money(tot);
       }
     };
-    el.onclick = function (ev) { var b = ev.target.closest("[data-quitar]"); if (b) { e.lineas.splice(+b.dataset.quitar, 1); render() } };
+    el.onclick = function (ev) {
+      var b = ev.target.closest("[data-quitar]"); if (b) { e.lineas.splice(+b.dataset.quitar, 1); e.ultimo = -1; render(); return }
+      var o = ev.target.closest("[data-otra]"); if (!o) return;
+      var i = +o.dataset.otra, l = e.lineas[i], mueve = l.cantidad > 1 ? 1 : 0;   // separa 1 pieza a un renglón nuevo para otra fecha
+      l.cantidad = M.r3(l.cantidad - mueve);
+      e.lineas.splice(i + 1, 0, { id: l.id, cantidad: mueve || 1, costo: l.costo, caducidad: "", cambio: l.cambio });
+      if (!mueve) e.lineas.splice(i, 1);
+      e.ultimo = mueve ? i + 1 : i; render();
+    };
+    var r = el.querySelector(".li.recien"); if (r && r.scrollIntoView) r.scrollIntoView({ block: "nearest" });
   }
   function escanearEntrada() {
     M.escanear(function (c) {
       var p = M.porCodigo(c);
-      if (p) { agregarLinea(p); M.toast("+1 " + p.nombre) }
+      if (p) avisoLinea(p, agregarLinea(p));
       else { M.cerrarHoja(); altaPorCodigo(c, function (np) { agregarLinea(np); render(); setTimeout(escanearEntrada, 300) }) }
     }, { continuo: true, titulo: "Escanea lo que recibes", alCerrar: function () { render() } });
   }
@@ -1366,6 +1388,172 @@
       $$("#vs-c [data-v]", v).forEach(function (b) { b.onclick = function () { verVenta(todas.filter(function (x) { return x.id === b.dataset.v })[0]) } });
     }).catch(function (e) { if ($("#vs-c", v)) $("#vs-c", v).innerHTML = '<div class="card empty"><b>Sin conexión</b>Las ventas se ven cuando vuelva el internet.</div>'; console.error(e) });
   };
+
+  // ================= CAJA Y CORTE =================
+  // Abrir caja con el fondo, anotar gastos / retiros / entradas de dinero y hacer el corte contando el efectivo.
+  var TIPO_MOV = { gasto: ["Gasto", "Pagaste algo con dinero de la caja"], retiro: ["Retiro", "Sacaste dinero de la caja"], ingreso: ["Meter dinero", "Metiste cambio o dinero a la caja"] };
+  var DENOM = [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5];
+  function cajaAbierta() {
+    return M.sb.from("mos_cajas").select("*").eq("negocio_id", M.negocio.id).is("cerrada", null).maybeSingle().then(function (r) { if (r.error) throw r.error; return r.data });
+  }
+  function cajaResumen(id) { return M.sb.rpc("mos_caja_resumen", { c: id }).then(function (r) { if (r.error) throw r.error; return r.data }) }
+  function filaResumen(t, v, cls, sub) { return '<div class="cj-f' + (cls ? " " + cls : "") + '"><span>' + t + (sub ? '<small>' + sub + "</small>" : "") + "</span><b>" + v + "</b></div>" }
+  function cuadroCorte(r) {
+    return '<div class="cj-cuadro">' +
+      filaResumen("Fondo inicial", money(r.fondo)) +
+      filaResumen("＋ Ventas en efectivo", money(r.efectivo), "", r.n_ventas + (r.n_ventas === 1 ? " venta" : " ventas") + " en total") +
+      (r.ingresos ? filaResumen("＋ Dinero que metiste", money(r.ingresos)) : "") +
+      filaResumen("− Gastos", money(r.gastos), r.gastos ? "neg" : "") +
+      (r.retiros ? filaResumen("− Retiros", money(r.retiros), "neg") : "") +
+      filaResumen("Debe haber en caja", money(r.esperado), "tot") + "</div>";
+  }
+  function otrosPagos(r) {
+    var l = [["tarjeta", "Tarjeta"], ["transferencia", "Transferencia"], ["fiado", "Fiado"]].filter(function (x) { return Number(r[x[0]]) > 0 });
+    return '<div class="kpis cj-kpis"><div class="kpi dark"><span class="muted small">Vendiste en el turno</span><b>' + money(r.total_ventas) + '</b><span class="muted xs">' + r.n_ventas + " ventas</span></div>" +
+      '<div class="kpi"><span class="muted small">En efectivo</span><b>' + money(r.efectivo) + "</b></div>" +
+      l.map(function (x) { return '<div class="kpi"><span class="muted small">' + x[1] + "</span><b>" + money(r[x[0]]) + '</b><span class="muted xs">no entra a la caja</span></div>' }).join("") +
+      (r.n_canceladas ? '<div class="kpi"><span class="muted small">Canceladas</span><b>' + r.n_canceladas + '</b><span class="muted xs">' + money(r.canceladas) + "</span></div>" : "") + "</div>";
+  }
+  VISTAS.caja = function (v) {
+    cargando(v);
+    cajaAbierta().then(function (k) {
+      if (ruta() !== "caja") return;
+      if (!k) return cajaCerradaVista(v);
+      return Promise.all([cajaResumen(k.id), M.sb.from("mos_caja_movs").select("*").eq("caja_id", k.id).order("creado", { ascending: false })]).then(function (x) {
+        if (ruta() !== "caja") return;
+        var r = x[0], movs = (x[1].data || []);
+        v.innerHTML = '<div class="pagehead"><div><p class="muted small" style="margin:0">Caja abierta desde ' + esc(M.fechaHora(k.abierta)) + '</p><h1>Caja y corte</h1></div>' +
+          '<div class="row"><button class="btn lg" id="cj-corte">' + ic("banknote", 20) + " Hacer corte</button></div></div>" +
+          '<div class="cj-grid"><div class="card cj-main"><h2>¿Cuánto debe haber?</h2>' + cuadroCorte(r) + "</div>" +
+          '<div class="card"><h2>Anotar en la caja</h2><p class="muted small" style="margin-top:-6px">Todo lo que entra o sale de la caja que no es una venta.</p><div class="cj-acc">' +
+          '<button class="btn alt block" data-mov="gasto">' + ic("minus", 18) + " Gasto</button>" +
+          '<button class="btn alt block" data-mov="retiro">' + ic("wallet", 18) + " Retiro</button>" +
+          '<button class="btn alt block" data-mov="ingreso">' + ic("plus", 18) + " Meter dinero</button></div></div></div>" +
+          '<div class="sec"><h2>Ventas del turno</h2><a href="#/ventas" class="small">Ver ventas →</a></div>' + otrosPagos(r) +
+          '<div class="sec"><h2>Gastos y movimientos</h2><span class="muted small">' + movs.length + "</span></div>" +
+          (movs.length ? '<div class="list">' + movs.map(function (m) {
+            var neg = m.tipo !== "ingreso";
+            return '<div class="li"><span class="thumb">' + ic(m.tipo === "ingreso" ? "plus" : m.tipo === "retiro" ? "wallet" : "minus", 18) + '</span><span class="t"><b>' + esc(m.concepto) + "</b><small>" + TIPO_MOV[m.tipo][0] + " · " + M.hora(m.creado) + '</small></span><b class="' + (neg ? "neg" : "pos") + '">' + (neg ? "−" : "+") + money(m.monto) + "</b>" +
+              (puedeInventario() ? '<button class="ibtn" data-borrar="' + m.id + '" aria-label="Borrar">✕</button>' : "") + "</div>";
+          }).join("") + "</div>" : '<div class="card empty"><b>Sin gastos anotados</b>Si pagas algo con dinero de la caja (garrafón, bolsas, luz…) anótalo aquí para que el corte cuadre.</div>') +
+          '<div class="sec"><h2>Cortes anteriores</h2></div><div id="cj-hist"></div>';
+        $$("[data-mov]", v).forEach(function (b) { b.onclick = function () { formMovCaja(k, b.dataset.mov) } });
+        $$("[data-borrar]", v).forEach(function (b) { b.onclick = function () {
+          M.confirmar("¿Borrar este movimiento?", "Se quita del corte.", "Sí, borrar", true).then(function (ok) {
+            if (ok) M.sb.rpc("mos_caja_borrar_mov", { m: b.dataset.borrar }).then(function (q) { if (q.error) return M.error(q.error); render() });
+          });
+        } });
+        $("#cj-corte", v).onclick = function () { formCorte(k, r) };
+        historialCortes($("#cj-hist", v), k.id);
+      });
+    }).catch(function (e) { v.innerHTML = '<div class="card empty"><b>Sin conexión</b>La caja se ve cuando vuelva el internet.</div>'; console.error(e) });
+  };
+  function cajaCerradaVista(v) {
+    v.innerHTML = '<div class="pagehead"><h1>Caja y corte</h1></div>' +
+      '<div class="card cj-abrir"><div class="cj-abrir-ic">' + ic("wallet", 34, 1.6) + '</div><h2>Abre la caja para empezar el día</h2>' +
+      '<p class="body">Escribe con cuánto dinero empiezas (el cambio que dejas en la caja). Al final del día haces el corte y te decimos si sobra o falta.</p>' +
+      '<form id="cj-fa"><label class="f"><span>¿Con cuánto dinero empiezas?</span><input class="inp lg" name="fondo" inputmode="decimal" placeholder="$0.00" autofocus required></label>' +
+      '<button class="btn block lg">Abrir caja</button></form></div>' +
+      '<div class="sec"><h2>Cortes anteriores</h2></div><div id="cj-hist"></div>';
+    $("#cj-fa", v).onsubmit = function (e) {
+      e.preventDefault(); var b = $("button", this), f = M.num(this.fondo.value);
+      if (!(f >= 0) || this.fondo.value.trim() === "") return M.toast("Escribe con cuánto dinero empiezas (puede ser 0)", "bad");
+      b.disabled = true;
+      M.sb.rpc("mos_caja_abrir", { n: M.negocio.id, fondo: f, nota: "" }).then(function (q) {
+        b.disabled = false; if (q.error) return M.error(q.error);
+        M.toast("Caja abierta con " + money(f), "ok"); render();
+      });
+    };
+    historialCortes($("#cj-hist", v));
+  }
+  function historialCortes(el, sin) {
+    var q = M.sb.from("mos_cajas").select("*").eq("negocio_id", M.negocio.id).not("cerrada", "is", null).order("abierta", { ascending: false }).limit(30);
+    q.then(function (r) {
+      if (!el.isConnected) return;
+      var l = r.data || [];
+      el.innerHTML = l.length ? '<div class="list">' + l.map(function (k) {
+        var d = Number(k.diferencia || 0);
+        return '<button class="li" data-k="' + k.id + '"><span class="thumb">' + ic("receipt", 18) + '</span><span class="t"><b>' + esc(M.fecha(k.abierta)) + "</b><small>" + M.hora(k.abierta) + " a " + M.hora(k.cerrada) + " · contaste " + money(k.contado) + "</small></span>" + badgeDif(d) + "</button>";
+      }).join("") + "</div>" : '<div class="card empty"><b>Aún no hay cortes</b>Cuando cierres la caja, aquí queda cada corte.</div>';
+      $$("[data-k]", el).forEach(function (b) { b.onclick = function () { verCorte(l.filter(function (k) { return k.id === b.dataset.k })[0]) } });
+    });
+  }
+  function badgeDif(d) {
+    return Math.abs(d) < 0.01 ? '<span class="badge ok">Cuadró</span>' : d > 0 ? '<span class="badge warn">Sobró ' + money(d) + "</span>" : '<span class="badge bad">Faltó ' + money(-d) + "</span>";
+  }
+  function formMovCaja(k, tipo) {
+    var sug = tipo === "gasto" ? ["Garrafón de agua", "Bolsas", "Luz", "Gas", "Limpieza", "Pago a proveedor", "Comida"] : tipo === "retiro" ? ["Retiro del dueño", "Depósito al banco"] : ["Cambio", "Préstamo del dueño"];
+    var h = M.hoja('<h2>' + TIPO_MOV[tipo][0] + '</h2><p class="muted" style="margin-top:-6px">' + TIPO_MOV[tipo][1] + '.</p><form id="cm-f">' +
+      '<label class="f"><span>Cantidad</span><input class="inp lg" name="monto" inputmode="decimal" placeholder="$0.00" autofocus required></label>' +
+      '<label class="f"><span>' + (tipo === "gasto" ? "¿En qué se gastó?" : "Nota") + '</span><input class="inp" name="concepto" maxlength="120" placeholder="' + esc(sug[0]) + '"></label>' +
+      '<div class="chips" id="cm-s">' + sug.map(function (x) { return '<button type="button" class="chip">' + esc(x) + "</button>" }).join("") + "</div>" +
+      '<button class="btn block lg mt">Guardar</button></form>');
+    var f = $("#cm-f", h);
+    $("#cm-s", h).onclick = function (e) { var c = e.target.closest(".chip"); if (c) { f.concepto.value = c.textContent; f.monto.focus() } };
+    f.onsubmit = function (e) {
+      e.preventDefault(); var m = M.num(f.monto.value), b = $("button.block", f);
+      if (!(m > 0)) return M.toast("Escribe la cantidad", "bad");
+      b.disabled = true;
+      M.sb.rpc("mos_caja_mov", { c: k.id, tipo: tipo, monto: m, concepto: f.concepto.value }).then(function (q) {
+        b.disabled = false; if (q.error) return M.error(q.error);
+        M.cerrarHoja(); M.toast(TIPO_MOV[tipo][0] + " de " + money(m) + " anotado", "ok"); render();
+      });
+    };
+  }
+  function formCorte(k, r) {
+    var cnt = {};
+    var h = M.hoja('<h2>Corte de caja</h2><p class="muted" style="margin-top:-6px">Cuenta el dinero que hay en la caja (billetes y monedas).</p>' + cuadroCorte(r) +
+      '<label class="f mt"><span>¿Cuánto dinero contaste?</span><input class="inp lg" id="co-tot" inputmode="decimal" placeholder="$0.00" autofocus></label>' +
+      '<details class="cj-den"><summary>' + ic("banknote", 18) + " Ayúdame a contar billete por billete</summary><div class=\"cj-den-g\">" +
+      DENOM.map(function (d) { return '<label><span>' + (d < 1 ? "50¢" : "$" + d) + '</span><input class="inp" inputmode="numeric" data-d="' + d + '" placeholder="0"></label>' }).join("") + "</div></details>" +
+      '<div id="co-dif"></div><label class="f"><span>Nota (opcional)</span><input class="inp" id="co-nota" maxlength="300" placeholder="Ej. faltaron $20 de un cambio"></label>' +
+      '<button class="btn ok block lg" id="co-ok">Cerrar caja y guardar corte</button>', { ancha: true });
+    var tot = $("#co-tot", h), dif = $("#co-dif", h);
+    function pintarDif() {
+      if (tot.value.trim() === "") { dif.innerHTML = ""; return }
+      var d = M.r2(M.num(tot.value) - Number(r.esperado));
+      dif.innerHTML = '<div class="note ' + (Math.abs(d) < 0.01 ? "info" : d > 0 ? "warn" : "bad") + '">' + (Math.abs(d) < 0.01 ? ic("circle-check", 18) + " <b>¡Cuadra perfecto!</b>" : d > 0 ? ic("triangle-alert", 18) + " <b>Sobran " + money(d) + "</b>" : ic("triangle-alert", 18) + " <b>Faltan " + money(-d) + "</b>") + "</div>";
+    }
+    tot.oninput = pintarDif;
+    $(".cj-den-g", h).oninput = function () {
+      var s = 0; $$("[data-d]", h).forEach(function (i) { var n = Math.max(0, Math.floor(M.num(i.value) || 0)); cnt[i.dataset.d] = n; s += n * Number(i.dataset.d) });
+      tot.value = M.r2(s); pintarDif();
+    };
+    $("#co-ok", h).onclick = function () {
+      if (tot.value.trim() === "") return M.toast("Escribe cuánto dinero contaste", "bad");
+      var b = this; b.disabled = true;
+      var conteo = Object.keys(cnt).some(function (x) { return cnt[x] }) ? cnt : null;
+      M.sb.rpc("mos_caja_cerrar", { c: k.id, contado: M.num(tot.value), nota: $("#co-nota", h).value, conteo: conteo }).then(function (q) {
+        b.disabled = false; if (q.error) return M.error(q.error);
+        M.toast("Corte guardado ✓", "ok"); render(); verCorte(q.data);
+      });
+    };
+  }
+  function textoCorte(k) {
+    var r = k.resumen || {};
+    return "Corte de caja · " + M.negocio.nombre + "\n" + M.fecha(k.abierta) + " · " + M.hora(k.abierta) + " a " + M.hora(k.cerrada) + "\n\n" +
+      "Fondo inicial: " + money(r.fondo) + "\nVentas en efectivo: " + money(r.efectivo) + (r.ingresos ? "\nDinero que se metió: " + money(r.ingresos) : "") +
+      "\nGastos: −" + money(r.gastos) + (r.retiros ? "\nRetiros: −" + money(r.retiros) : "") + "\nDebía haber: " + money(r.esperado) + "\nSe contó: " + money(k.contado) +
+      "\nDiferencia: " + (Math.abs(k.diferencia) < 0.01 ? "cuadró" : (k.diferencia > 0 ? "sobró " : "faltó ") + money(Math.abs(k.diferencia))) +
+      "\n\nTotal vendido: " + money(r.total_ventas) + " (" + r.n_ventas + " ventas)" + (Number(r.tarjeta) ? "\nTarjeta: " + money(r.tarjeta) : "") +
+      (Number(r.transferencia) ? "\nTransferencia: " + money(r.transferencia) : "") + (Number(r.fiado) ? "\nFiado: " + money(r.fiado) : "") + (k.nota ? "\n\nNota: " + k.nota : "");
+  }
+  function verCorte(k) {
+    if (!k) return;
+    var r = k.resumen || {};
+    var h = M.hoja('<h2>Corte del ' + esc(M.fecha(k.abierta)) + '</h2><p class="muted" style="margin-top:-6px">' + M.hora(k.abierta) + " a " + M.hora(k.cerrada) + "</p>" +
+      '<div class="cj-res">' + badgeDif(Number(k.diferencia)) + "</div>" + cuadroCorte(r) +
+      '<div class="cj-cuadro mt">' + filaResumen("Se contó", money(k.contado), "tot") + "</div>" + otrosPagos(r) +
+      '<div id="co-movs"></div>' + (k.nota ? '<div class="note info mt">' + esc(k.nota) + "</div>" : "") +
+      '<div class="acts"><a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(textoCorte(k)) + '">' + ic("send", 18) + ' Mandar por WhatsApp</a><button class="btn ghost" id="co-imp">Imprimir</button></div>', { ancha: true });
+    $("#co-imp", h).onclick = function () { window.print() };
+    M.sb.from("mos_caja_movs").select("*").eq("caja_id", k.id).order("creado").then(function (q) {
+      var l = q.data || []; if (!l.length || !$("#co-movs", h)) return;
+      $("#co-movs", h).innerHTML = '<div class="sec"><h2>Gastos y movimientos</h2></div><div class="list">' + l.map(function (m) {
+        return '<div class="li"><span class="t"><b>' + esc(m.concepto) + "</b><small>" + TIPO_MOV[m.tipo][0] + " · " + M.hora(m.creado) + "</small></span><b>" + (m.tipo === "ingreso" ? "+" : "−") + money(m.monto) + "</b></div>";
+      }).join("") + "</div>";
+    });
+  }
   function verVenta(x) {
     if (!x) return;
     var tot = x.total != null ? Number(x.total) : totalItems(x.items);
@@ -1727,6 +1915,7 @@
       entradas: "Cuando llega mercancía. Escanéala, sube la factura XML o tómale foto al ticket de tu proveedor (Coca, Pepsi, Bimbo…) y tu inventario se suma solo." + (cad ? " Aquí anotas la fecha de caducidad." : ""),
       alertas: "Te avisa lo que se está acabando" + (cad ? ", lo que se va a vencer y lo que tu proveedor te debe cambiar" : "") + ". Desde aquí armas tu pedido y lo mandas por WhatsApp.",
       ventas: "Todas tus ventas: hoy, 7 y 30 días, cuánto ganaste y lo que más vendes. Aquí también cancelas una venta.",
+      caja: "Tu corte de caja. En la mañana la abres con el dinero con que empiezas, anotas los gastos que pagas de la caja y en la noche cuentas el dinero: te decimos si sobra o falta.",
       proveedores: "Tus proveedores con su WhatsApp, para pedirles mercancía o cambios con un solo toque.",
       lector: "Conecta tu pistola lectora de códigos (Bluetooth o USB) y pruébala. Una vez conectada, sirve en cualquier pantalla.",
       plan: "Tu plan de Mostrador: hasta cuándo tienes acceso, cómo pagar y avisar que ya pagaste.",
@@ -1827,7 +2016,7 @@
     var p = M.porCodigo(code);
     if (r === "vender") { if (p) agregar(p); else codigoDesconocido(code); return }
     if (r === "entradas" && puedeInventario()) {
-      if (p) { agregarLinea(p); M.sonar(true); M.toast("+1 " + p.nombre); render() }
+      if (p) { var n = agregarLinea(p); M.sonar(true); avisoLinea(p, n); render() }
       else altaPorCodigo(code, function (np) { agregarLinea(np); render() });
       return;
     }

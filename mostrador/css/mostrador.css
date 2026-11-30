@@ -262,3 +262,26 @@ body:has(#selbar) .toast { bottom: calc(150px + var(--safe-b)) }
 .inst-pasos { padding-left: 22px; line-height: 1.7; font-size: 15px } .inst-pasos li { margin-bottom: 6px }
 @keyframes inst-in { from { opacity: 0; transform: translateY(-6px) } to { opacity: 1; transform: none } }
 @media (prefers-reduced-motion: reduce) { .inst { animation: none } }
+
+/* Entradas: renglón recién escaneado */
+.li.recien { box-shadow: inset 3px 0 0 var(--primary); background: var(--primary-soft) }
+
+/* ---------- Caja y corte ---------- */
+.cj-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr) } @media (min-width: 900px) { .cj-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) } }
+.cj-grid > .card { margin: 0 }
+.cj-cuadro { border: 1px solid var(--line); border-radius: var(--r-md, 12px); overflow: hidden; background: var(--surface, #fff) }
+.cj-f { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); font-size: 15px }
+.cj-f:first-child { border-top: 0 } .cj-f span { display: flex; flex-direction: column } .cj-f small { color: var(--muted, #6b7280); font-size: 12.5px }
+.cj-f.neg b, b.neg { color: var(--bad) } b.pos { color: var(--ok, var(--primary)) }
+.cj-f.tot { background: var(--primary-soft); font-size: 17px } .cj-f.tot b { font-size: 22px; color: #11663a }
+.cj-acc { display: grid; gap: 10px }
+.cj-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
+.cj-abrir { text-align: center; max-width: 520px; margin: 0 auto; padding: 28px 20px } .cj-abrir form { text-align: left }
+.cj-abrir-ic { width: 64px; height: 64px; border-radius: 18px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; margin: 0 auto 10px }
+.inp.lg { font-size: 22px; font-weight: 600; padding: 14px }
+.cj-den { margin: 4px 0 14px; border: 1px solid var(--line); border-radius: var(--r-md, 12px); padding: 10px 14px }
+.cj-den summary { cursor: pointer; font-weight: 600; display: flex; gap: 8px; align-items: center; color: var(--primary) }
+.cj-den-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 12px }
+.cj-den-g label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600 }
+.cj-res { margin-bottom: 12px } .cj-res .badge { font-size: 15px; padding: 6px 12px }
+a.cj-ini { text-decoration: none; align-items: center; margin-bottom: 0 }
